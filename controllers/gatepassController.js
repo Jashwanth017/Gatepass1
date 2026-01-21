@@ -10,12 +10,86 @@ const client = twilio(
   process.env.TWILIO_AUTH_TOKEN
 );
 
+// exports.sendGatePassRequest = async (req, res) => {
+//   try {
+//     const { reason, date, time } = req.body;
+//     const studentId = req.student.id;
+
+//     const existingRequest = await GatePassRequest.findOne({ student: studentId, status: 'Pending' });
+//     if (existingRequest) {
+//       return res.status(400).json({ message: 'You already have a pending request.' });
+//     }
+
+//     const request = new GatePassRequest({
+//       student: studentId,
+//       reason,
+//       date,
+//       time,
+//     });
+
+//     //     await request.save();
+//     //     const student = await Student.findById(studentId); // 🔥 Required!
+
+//     //     await client.messages.create({
+//     //       from: process.env.TWILIO_WHATSAPP_FROM,
+//     //       to: process.env.HOD_WHATSAPP_TO,
+//     //       body: `📢 New Gatepass Request\nStudent: ${student.name}\nID: ${student.studentId}\nDate: ${date}\nTime: ${time}\nReason: ${reason}`
+//     //     });
+
+//     //     // ✅ Send optional SMS
+//     //     await client.messages.create({
+//     //       from: process.env.TWILIO_SMS_FROM,
+//     //       to: process.env.HOD_SMS_TO,
+//     //       body: `New Gatepass from ${student.name} (${student.studentId}) at ${time} on ${date}`
+//     //     });
+//     //     res.status(201).json({ message: 'Gate pass request sent successfully', request });
+//     //   } catch (error) {
+//     //     res.status(500).json({ message: 'Error sending request', error: error.message });
+//     //   }
+//     // };
+//     await request.save();
+//     const student = await Student.findById(studentId); // ✅
+
+//     try {
+//       await client.messages.create({
+//         from: process.env.TWILIO_WHATSAPP_FROM,
+//         to: process.env.HOD_WHATSAPP_TO,
+//         body: `📢 New Gatepass Request\nStudent: ${student.name}\nID: ${student.studentId}\nDate: ${date}\nTime: ${time}\nReason: ${reason}`
+//       });
+
+//       await client.messages.create({
+//         from: process.env.TWILIO_SMS_FROM,
+//         to: process.env.HOD_SMS_TO,
+//         body: `New Gatepass from ${student.name} (${student.studentId}) at ${time} on ${date}`
+//       });
+
+//     } catch (twilioErr) {
+//       console.error("📵 Twilio Error:", twilioErr.message); // Log it for yourself
+//       // Don't throw to the user; let the request still succeed
+//     }
+
+//     res.status(201).json({ message: 'Gate pass request sent successfully', request });
+//   } catch (error) {
+//     res.status(500).json({ message: 'Error sending request', error: error.message });
+//   }
+// };
+
+// View student request status
+
 exports.sendGatePassRequest = async (req, res) => {
   try {
     const { reason, date, time } = req.body;
-    const studentId = req.student.id;
 
-    const existingRequest = await GatePassRequest.findOne({ student: studentId, status: 'Pending' });
+    const studentId = req.student?.id || req.user?.id;
+    if (!studentId) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+
+    const existingRequest = await GatePassRequest.findOne({
+      student: studentId,
+      status: 'Pending'
+    });
+
     if (existingRequest) {
       return res.status(400).json({ message: 'You already have a pending request.' });
     }
@@ -24,31 +98,12 @@ exports.sendGatePassRequest = async (req, res) => {
       student: studentId,
       reason,
       date,
-      time,
+      time
     });
 
-    //     await request.save();
-    //     const student = await Student.findById(studentId); // 🔥 Required!
-
-    //     await client.messages.create({
-    //       from: process.env.TWILIO_WHATSAPP_FROM,
-    //       to: process.env.HOD_WHATSAPP_TO,
-    //       body: `📢 New Gatepass Request\nStudent: ${student.name}\nID: ${student.studentId}\nDate: ${date}\nTime: ${time}\nReason: ${reason}`
-    //     });
-
-    //     // ✅ Send optional SMS
-    //     await client.messages.create({
-    //       from: process.env.TWILIO_SMS_FROM,
-    //       to: process.env.HOD_SMS_TO,
-    //       body: `New Gatepass from ${student.name} (${student.studentId}) at ${time} on ${date}`
-    //     });
-    //     res.status(201).json({ message: 'Gate pass request sent successfully', request });
-    //   } catch (error) {
-    //     res.status(500).json({ message: 'Error sending request', error: error.message });
-    //   }
-    // };
     await request.save();
-    const student = await Student.findById(studentId); // ✅
+
+    const student = await Student.findById(studentId);
 
     try {
       await client.messages.create({
@@ -62,10 +117,8 @@ exports.sendGatePassRequest = async (req, res) => {
         to: process.env.HOD_SMS_TO,
         body: `New Gatepass from ${student.name} (${student.studentId}) at ${time} on ${date}`
       });
-
     } catch (twilioErr) {
-      console.error("📵 Twilio Error:", twilioErr.message); // Log it for yourself
-      // Don't throw to the user; let the request still succeed
+      console.error("📵 Twilio Error:", twilioErr.message);
     }
 
     res.status(201).json({ message: 'Gate pass request sent successfully', request });
@@ -74,7 +127,7 @@ exports.sendGatePassRequest = async (req, res) => {
   }
 };
 
-// View student request status
+
 exports.viewStatus = async (req, res) => {
   try {
     const studentId = req.student.id;

@@ -80,6 +80,8 @@ exports.adminLogin = async (req, res) => {
   
 // 👤 Add Student
 exports.addStudent = async (req, res) => {
+    console.log("BODY:", req.body);
+    console.log("FILE:", req.file);
     try {
         const { studentId, name, year, branch, section, password } = req.body;
         const file = req.file;
@@ -102,6 +104,8 @@ exports.addStudent = async (req, res) => {
             password: hashedPassword,
             embedding: embedding  // or embedding
         });
+        
+
 
         await newStudent.save();
         res.status(201).json({ message: 'Student added successfully' });

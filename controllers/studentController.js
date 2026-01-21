@@ -24,7 +24,7 @@ const { spawnSync } = require('child_process');
 //         res.status(500).json({ error: 'Upload failed', details: error.message });
 //       }
 //     });
- 
+
 // };
 const uploadStudents = async (req, res) => {
   const results = [];
@@ -35,7 +35,7 @@ const uploadStudents = async (req, res) => {
       try {
         for (const student of results) {
           const hashedPassword = await bcrypt.hash(student.password, 10);
-          
+
           // Run the Python embedding script
           const process = spawnSync('python', [
             'face-verification/extract_embedding_single.py',  // You’ll create this file
@@ -68,60 +68,65 @@ const uploadStudents = async (req, res) => {
 
 
 const loginStudent = async (req, res) => {
-    const { studentId, password } = req.body;
-  
-    try {
-      // 1. Check if student exists
-      const student = await Student.findOne({ studentId });
-      if (!student) {
-        return res.status(401).json({ error: 'Invalid student ID or password' });
-      }
-  
-      // 2. Compare passwords
-      const isMatch = await bcrypt.compare(password, student.password);
-      if (!isMatch) {
-        return res.status(401).json({ error: 'Invalid student ID or password' });
-      }
-  
-      // 3. Create JWT token
-      const token = jwt.sign(
-        { studentId: student.studentId, id: student._id }, // payload
-        process.env.JWT_SECRET,   // secret key
-        { expiresIn: '1d' }                                // token expiry
-      );
-  
-      // 4. Send token and student info
-      res.json({
-        message: 'Login successful',
-        token,
-        student: {
-          id: student._id,
-          studentId: student.studentId,
-          name: student.name,
-          branch: student.branch,
-          year: student.year,
-          section: student.section,
-        }
-      });
-  
-    } catch (err) {
-      console.error(err);
-      res.status(500).json({ error: 'Login failed' });
-    }
-  };
-  
-  const getDashboard = async (req, res) => {
-    try {
-      const student = await Student.findById(req.student.id).select('-password');
-      res.json({ student });
-    } catch (error) {
-      res.status(500).json({ message: 'Failed to fetch dashboard', error: error.message });
-    }
-  };
+  const { studentId, password } = req.body;
 
-  module.exports = { uploadStudents, loginStudent, getDashboard };
+  try {
+    // 1. Check if student exists
+    const student = await Student.findOne({ studentId });
+    if (!student) {
+      return res.status(401).json({ error: 'Invalid student ID or password' });
+    }
 
-  
+    // 2. Compare passwords
+    const isMatch = await bcrypt.compare(password, student.password);
+    if (!isMatch) {
+      return res.status(401).json({ error: 'Invalid student ID or password' });
+    }
+
+    // 3. Create JWT token
+    const token = jwt.sign(
+      {
+        id: student._id,              // MongoDB ID
+        studentId: student.studentId, // Roll number
+        role: 'student'               // 🔥 REQUIRED
+      },
+      process.env.JWT_SECRET,
+      { expiresIn: '1d' }
+    );
+
+
+    // 4. Send token and student info
+    res.json({
+      message: 'Login successful',
+      token,
+      student: {
+        id: student._id,
+        studentId: student.studentId,
+        name: student.name,
+        branch: student.branch,
+        year: student.year,
+        section: student.section,
+      }
+    });
+
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Login failed' });
+  }
+};
+
+const getDashboard = async (req, res) => {
+  try {
+    const student = await Student.findById(req.student.id).select('-password');
+    res.json({ student });
+  } catch (error) {
+    res.status(500).json({ message: 'Failed to fetch dashboard', error: error.message });
+  }
+};
+
+module.exports = { uploadStudents, loginStudent, getDashboard };
+
+
 
 //console.log("👉 Student Model:", Student);
 
